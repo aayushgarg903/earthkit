@@ -248,6 +248,32 @@ describe('elevation profiles', () => {
 })
 
 describe('formatting', () => {
+  it('switches from rounded metres to nautical miles at 1852 metres', () => {
+    const options = { unitSystem: 'nautical', locale: 'en-US' } as const
+
+    expect(formatLength(1851, options)).toBe('1,851 m')
+    expect(formatLength(1851.49, options)).toBe('1,851 m')
+    expect(formatLength(1851.5, options)).toBe('1 nm')
+    expect(formatLength(-1851.5, options)).toBe('-1 nm')
+    expect(formatLength(1852, options)).toBe('1 nm')
+    expect(formatLength(-2778, options)).toBe('-1.5 nm')
+    expect(formatLength(2778, { ...options, locale: 'fr-FR' })).toBe('1,5 nm')
+    expect(formatLength(0, options)).toBe('0 m')
+  })
+
+  it('switches from rounded square metres to square nautical miles at 1852 squared', () => {
+    const options = { unitSystem: 'nautical', locale: 'en-US' } as const
+
+    expect(formatArea(0, options)).toBe('0 m²')
+    expect(formatArea(3_429_903.49, options)).toBe('3,429,903 m²')
+    expect(formatArea(3_429_903.5, options)).toBe('1 nm²')
+    expect(formatArea(-3_429_903.5, options)).toBe('-1 nm²')
+    expect(formatArea(5_144_856, { ...options, locale: 'fr-FR' })).toBe('1,5 nm²')
+    expect(formatArea(3_429_904, options)).toBe('1 nm²')
+    expect(formatArea(-2 * 1852 ** 2, options)).toBe('-2 nm²')
+    expect(formatArea(1.234 * 1852 ** 2, { ...options, significantDigits: 2 })).toBe('1.2 nm²')
+  })
+
   it('writes lengths and areas in metric or imperial units, in the locale', () => {
     expect(formatLength(850.4, { locale: 'en-US' })).toBe('850 m')
     expect(formatLength(999.7, { locale: 'en-US' })).toBe('1 km')

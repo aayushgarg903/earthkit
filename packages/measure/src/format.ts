@@ -1,5 +1,5 @@
-/** Metric (metres, kilometres, hectares) or imperial (feet, miles, acres). */
-export type UnitSystem = 'metric' | 'imperial'
+/** Metric (metres, kilometres, hectares), imperial (feet, miles, acres) or nautical (metres, nautical miles). */
+export type UnitSystem = 'metric' | 'imperial' | 'nautical'
 
 /**
  * The options of `formatLength` and `formatArea`.
@@ -21,19 +21,22 @@ export interface FormatOptions {
 
 const METERS_PER_FOOT = 0.3048
 const METERS_PER_MILE = 1609.344
+const METERS_PER_NAUTICAL_MILE = 1852
 const SQUARE_METERS_PER_HECTARE = 10_000
 const SQUARE_METERS_PER_SQUARE_KILOMETER = 1_000_000
 const SQUARE_METERS_PER_SQUARE_FOOT = METERS_PER_FOOT * METERS_PER_FOOT
 const SQUARE_METERS_PER_ACRE = 4046.8564224
 const SQUARE_METERS_PER_SQUARE_MILE = METERS_PER_MILE * METERS_PER_MILE
+const SQUARE_METERS_PER_SQUARE_NAUTICAL_MILE = METERS_PER_NAUTICAL_MILE * METERS_PER_NAUTICAL_MILE
 
 /**
- * A length for a label: `850 m`, `1.23 km`, or with `unitSystem: 'imperial'` `920 ft`, `4.56 mi`. Units are the
- * locale's (`Intl.NumberFormat`), so `fr-FR` writes `1,23 km`.
+ * Formats a length in the chosen locale, such as `1,23 km` in `fr-FR` or `920 ft` in `en-US` with imperial units.
+ * Nautical lengths use metres until the rounded distance reaches 1852 metres, then nautical miles (`nm`).
  *
  * @example
  * ```ts
  * import { formatLength } from '@earthkit/measure'
+ * formatLength(2778, { unitSystem: 'nautical' }) // '1.5 nm'
  * formatLength(850) // '850 m'
  * formatLength(1234) // '1.23 km'
  * formatLength(1234, { unitSystem: 'imperial' }) // '4,049 ft'
@@ -50,6 +53,12 @@ export const formatLength = (lengthMeters: number, { unitSystem = 'metric', loca
     return format(lengthMeters / METERS_PER_MILE, 'mile', locale, significantDigits)
   }
 
+  if (unitSystem === 'nautical') {
+    if (Math.round(Math.abs(lengthMeters)) < METERS_PER_NAUTICAL_MILE) return format(lengthMeters, 'meter', locale, null)
+
+    return withSuffix(lengthMeters / METERS_PER_NAUTICAL_MILE, 'nm', locale, significantDigits)
+  }
+
   if (Math.round(Math.abs(lengthMeters)) < 1000) return format(lengthMeters, 'meter', locale, null)
 
   return format(lengthMeters / 1000, 'kilometer', locale, significantDigits)
@@ -58,10 +67,12 @@ export const formatLength = (lengthMeters: number, { unitSystem = 'metric', loca
 /**
  * An area for a label: `950 m²`, `4.2 ha` (from a hectare), `12.3 km²` (from a square kilometre), or with
  * `unitSystem: 'imperial'` `ft²`, `ac` (from an acre) and `mi²` (from a square mile).
+ * Nautical areas use square metres until the rounded area reaches one square nautical mile (`nm²`).
  *
  * @example
  * ```ts
  * import { formatArea } from '@earthkit/measure'
+ * formatArea(3_429_904, { unitSystem: 'nautical' }) // '1 nm²'
  * formatArea(950) // '950 m²'
  * formatArea(42_000) // '4.2 ha'
  * ```
@@ -78,6 +89,12 @@ export const formatArea = (areaSquareMeters: number, { unitSystem = 'metric', lo
     if (area < SQUARE_METERS_PER_SQUARE_MILE) return format(areaSquareMeters / SQUARE_METERS_PER_ACRE, 'acre', locale, significantDigits)
 
     return withSuffix(areaSquareMeters / SQUARE_METERS_PER_SQUARE_MILE, 'mi²', locale, significantDigits)
+  }
+
+  if (unitSystem === 'nautical') {
+    if (Math.round(area) < SQUARE_METERS_PER_SQUARE_NAUTICAL_MILE) return withSuffix(areaSquareMeters, 'm²', locale, null)
+
+    return withSuffix(areaSquareMeters / SQUARE_METERS_PER_SQUARE_NAUTICAL_MILE, 'nm²', locale, significantDigits)
   }
 
   if (Math.round(area) < SQUARE_METERS_PER_HECTARE) return withSuffix(areaSquareMeters, 'm²', locale, null)
@@ -120,7 +137,7 @@ const format = (value: number, unit: string, locale: string | undefined, signifi
   return numberFormat(locale, { style: 'unit', unit, unitDisplay: 'short', ...digits(significantDigits) }).format(value)
 }
 
-/** Square units are not in `Intl`'s list: the number in the locale's digits, then the symbol. */
+/** Nautical miles and square units are not in `Intl`'s list: the number in the locale's digits, then the symbol. */
 const withSuffix = (value: number, symbol: string, locale: string | undefined, significantDigits: number | null): string => {
   return `${numberFormat(locale, digits(significantDigits)).format(value)} ${symbol}`
 }

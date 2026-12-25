@@ -3,7 +3,7 @@ name: measure-distances-and-areas
 description: >
   Use when an app lets users measure on an earthkit map, like mapbox-gl-measure, maplibre-gl-measures or turf.length /
   turf.area: tap to measure a distance along a path or the area inside a polygon, show the figure live while drawing,
-  label measurements on the map, switch metric and imperial units, or chart the terrain's elevation profile along a
+  label measurements on the map, switch between metric, imperial and nautical units, or chart the terrain's elevation profile along a
   line (min, max, ascent, descent). Also for geodesic maths on the WGS84 ellipsoid without the plugin: the distance
   between two positions, a path's length, a polygon's area, midpoints, densifying a line along its geodesic.
 metadata:
@@ -167,14 +167,17 @@ import { formatArea, formatLength } from '@earthkit/measure'
 formatLength(12_345) // '12.3 km'
 formatLength(850) // '850 m'
 formatLength(5000, { unitSystem: 'imperial' }) // '3.11 mi'
+formatLength(2778, { unitSystem: 'nautical' }) // '1.5 nm'
+formatArea(3_429_904, { unitSystem: 'nautical' }) // '1 nm²'
 formatArea(42_000) // '4.2 ha'
 formatArea(12_345_678, { locale: 'fr-FR' }) // '12,3 km²'
 formatLength(1234.6, { significantDigits: 4 }) // '1.235 km'
 ```
 
-Metric uses metres below a kilometre, then kilometres; areas square metres, hectares from 1 ha, square kilometres
-from 1 km². Imperial uses feet then miles; square feet, acres, square miles. Digits and unit names follow the locale
-(`Intl.NumberFormat`).
+Metric uses metres below a kilometre, then kilometres. Areas use square metres, hectares from 1 ha and square
+kilometres from 1 km². Imperial uses feet then miles for lengths and square feet, acres and square miles for areas.
+Nautical uses metres and square metres until the rounded magnitude reaches 1852 m or 3,429,904 m², then `nm` or
+`nm²`. Digits follow the locale (`Intl.NumberFormat`).
 
 ### Elevation profiles
 
